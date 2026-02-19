@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Clothes Jump Game</title>
+
+<style>
+body{
+margin:0;
+overflow:hidden;
+font-family:Arial;
+background:linear-gradient(#87CEEB,#ffffff);
+text-align:center;
+}
+
+#score{
+position:absolute;
+top:10px;
+left:20px;
+font-size:24px;
+font-weight:bold;
+}
+
+#question{
+position:absolute;
+top:10px;
+right:20px;
+font-size:24px;
+}
+
+canvas{
+background:#e6f7ff;
+display:block;
+}
+
+button{
+position:absolute;
+bottom:10px;
+left:50%;
+transform:translateX(-50%);
+padding:10px 20px;
+font-size:18px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="score">Score: 0</div>
+<div id="question"></div>
+<button onclick="toggleFull()">⛶ Full Screen</button>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+let score=0;
+
+const clothes=[
+"T-shirt","Dress","Hat","Shoes","Jacket",
+"Skirt","Shorts","Socks","Sweater","Jeans",
+"Coat","Scarf","Boots","Gloves","Cap",
+"Uniform","Blouse","Tie","Sandals","Pajamas"
+];
+
+let target=randomWord();
+
+function randomWord(){
+return clothes[Math.floor(Math.random()*clothes.length)];
+}
+
+document.getElementById("question").innerText=
+"Jump to: "+target;
+
+speak(target);
+
+/* PLAYER */
+let player={
+x:200,
+y:canvas.height-120,
+vy:0,
+jump:false
+};
+
+/* WORD OBJECTS */
+let words=[];
+
+function spawnWord(){
+words.push({
+text:randomWord(),
+x:Math.random()*canvas.width,
+y:-50
+});
+}
+
+setInterval(spawnWord,1500);
+
+/* GAME LOOP */
+function update(){
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+/* gravity */
+player.vy+=0.8;
+player.y+=player.vy;
+
+if(player.y>canvas.height-120){
+player.y=canvas.height-120;
+player.jump=false;
+}
+
+/* draw player */
+ctx.fillStyle="blue";
+ctx.fillRect(player.x,player.y,60,60);
+
+/* words */
+ctx.fillStyle="black";
+ctx.font="24px Arial";
+
+words.forEach((w,i)=>{
+
+w.y+=3;
+
+ctx.fillText(w.text,w.x,w.y);
+
+/* collision */
+if(
+w.x<player.x+60 &&
+w.x+100>player.x &&
+w.y>player.y &&
+w.y<player.y+60
+){
+if(w.text===target){
+score+=10;
+target=randomWord();
+document.getElementById("question").innerText=
+"Jump to: "+target;
+speak(target);
+}else{
+score-=5;
+}
+
+document.getElementById("score").innerText=
+"Score: "+score;
+
+words.splice(i,1);
+}
+});
+
+requestAnimationFrame(update);
+}
+
+update();
+
+/* JUMP CONTROL */
+document.addEventListener("click",jump);
+document.addEventListener("keydown",e=>{
+if(e.code==="Space")jump();
+});
+
+function jump(){
+if(!player.jump){
+player.vy=-18;
+player.jump=true;
+}
+}
+
+/* AI SPEECH */
+function speak(word){
+const speech=new SpeechSynthesisUtterance(word);
+speech.lang="en-US";
+speech.rate=0.9;
+speechSynthesis.speak(speech);
+}
+
+/* FULLSCREEN */
+function toggleFull(){
+if(!document.fullscreenElement){
+document.documentElement.requestFullscreen();
+}else{
+document.exitFullscreen();
+}
+}
+</script>
+
+</body>
+</html>
